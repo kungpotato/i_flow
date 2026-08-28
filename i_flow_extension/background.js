@@ -228,7 +228,9 @@ function waitForTabComplete(tabId) {
     function listener(id, info) {
       if (id === tabId && info.status === "complete") {
         chrome.tabs.onUpdated.removeListener(listener);
-        setTimeout(resolve, 1500); // เผื่อ SPA render ต่อหลัง "complete"
+        // ยืนยันด้วย log จริงว่า 1500ms ไม่พอ — คลิกแรกหลัง reload (เปิด popover ตั้งค่า) พลาด
+        // ทุกครั้ง 100% แม้ retry 3 ครั้งในนั้น แสดงว่าแอพยัง hydrate ไม่เสร็จตอน "complete" + 1.5s
+        setTimeout(resolve, 4000);
       }
     }
     chrome.tabs.onUpdated.addListener(listener);
@@ -294,12 +296,33 @@ async function handleCliMessage(msg) {
       const item = items[i];
       send({ type: "item_status", jobId: msg.jobId, index: i, state: "start", prompt: item.prompt });
       try {
-        // reload แท็บ Flow ก่อนทุกรายการเสมอ — ยืนยันด้วยการทดสอบจริงว่า prompt editor ทำงาน
-        // ถูกต้อง (trusted input enable ปุ่มส่งได้) เฉพาะตอนหน้าเพิ่ง load สดๆ เท่านั้น ถ้ามีข้อความ
-        // ค้างจากรอบก่อน (แม้จะพยายามลบด้วย backspace แล้ว) กล่อง prompt อาจเข้าสถานะที่ไม่ enable ปุ่ม
-        console.log("[i-flow:bg] reloading Flow tab before item", i);
-        await chrome.tabs.reload(tabId);
-        await waitForTabComplete(tabId);
+        // ถ้า item ขอโปรเจกต์ใหม่ (default) ต้องพาไปที่หน้า dashboard ก่อน เพื่อให้ content script
+        // กดปุ่ม "โปรเจ็กต์ใหม่" ได้ — โปรเจกต์ใหม่ที่ว่างเปล่าทำให้ผลลัพธ์ของรอบก่อนที่ยัง render
+        // ค้างอยู่เบื้องหลัง (server-side) ไม่ปนเข้ามาในรอบนี้ (เจอเคสจริง: ได้วิดีโอผิด prompt มาเลย)
+        //
+        // และเปิดเป็น "แท็บใหม่" แทน navigate แท็บเดิมซ้ำๆ เพื่อเลี่ยง state/listener ที่สะสมในแท็บเดิม
+        // (เห็น MaxListenersExceededWarning สะสมขึ้นทุกครั้งที่ reload ในแท็บที่ใช้ยาวๆ)
+        //
+        // ถ้าเป็น --project current: ไม่แตะแท็บเลย ใช้หน้าที่เปิดค้างไว้อยู่แล้วต่อได้ทันที
+        if (item.useNewProject !== false) {
+          console.log("[i-flow:bg] opening a fresh tab (dashboard) before item", i);
+          try {
+            await detachDebugger(tabId);
+          } catch (e) {
+            // ignore
+          }
+          try {
+            await chrome.tabs.remove(tabId);
+          } catch (e) {
+            // ignore ถ้าแท็บถูกปิดไปแล้วด้วยเหตุผลอื่น
+          }
+          const created = await chrome.tabs.create({ url: "https://labs.google/fx/th/tools/flow", active: true });
+          tabId = created.id;
+          flowTabId = tabId;
+          await waitForTabComplete(tabId);
+        } else {
+          console.log("[i-flow:bg] --project current → ใช้แท็บ/โปรเจกต์เดิม ไม่เปิดแท็บใหม่ (item", i, ")");
+        }
         const result = await sendToContent(
           tabId,
           { type: "generate", item, settings: msg.settings || {}, index: i },

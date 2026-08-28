@@ -1,0 +1,40 @@
+# === Dependencies ===
+node_modules/
+
+# === Logs / debug ===
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# === ผลลัพธ์ที่ i-flow สร้าง (ไฟล์สื่อ + สรุปการรัน) ===
+# ปกติจะอยู่ที่ ~/iflow-output กับ ~/Downloads แต่กันไว้เผื่อผู้ใช้ตั้ง --out มาที่โปรเจกต์
+iflow-output/
+run-*.json
+
+# === ไฟล์ลับ / เฉพาะเครื่อง ===
+# หมายเหตุ: config หลักของ CLI อยู่ที่ ~/.iflow/config.json (นอก repo อยู่แล้ว)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# === Editor / OS ===
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# === Claude Code (เฉพาะเครื่อง — ไม่ commit) ===
+# .claude/skills/ กับ .mcp.json ตั้งใจ commit ไว้แชร์ให้ทีม จึงไม่ ignore
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+.claude/*.local.json

@@ -22,8 +22,14 @@ const genOptionsShape = {
   imageModel: z.string().optional().describe("โมเดลสร้างภาพ เช่น 'Nano Banana 2'"),
   videoRatio: z.enum(["16:9", "9:16"]).optional().describe("อัตราส่วนวิดีโอ"),
   videoCount: z.number().int().min(1).max(4).optional().describe("จำนวนวิดีโอ x1-x4"),
-  videoModel: z.string().optional().describe("โมเดลสร้างวิดีโอ เช่น 'Omni Flash'"),
+  videoModel: z.string().optional().describe("โมเดลสร้างวิดีโอ เช่น 'Omni 1.1 Flash'"),
+  videoDuration: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(10)]).optional().describe("ความยาววิดีโอ (วินาที)"),
+  videoResolution: z.enum(["360p", "720p"]).optional().describe("ความละเอียดวิดีโอ"),
   confirm: z.enum(["always", "never"]).optional().describe("ยืนยันก่อนสร้างสื่อทุกครั้ง หรือสร้างอัตโนมัติ"),
+  project: z
+    .enum(["new", "current"])
+    .optional()
+    .describe("สร้างในโปรเจกต์ใหม่ทุกครั้ง (new, default) หรือใช้โปรเจกต์ที่เปิดอยู่ (current)"),
   downloadDir: z.string().optional().describe("โฟลเดอร์ปลายทาง (สัมพัทธ์กับ Downloads ของ Chrome เท่านั้น)"),
   filename: z.string().optional().describe("รูปแบบชื่อไฟล์ เช่น '{prompt}-{n}'"),
   timeoutMs: z.number().int().optional().describe("timeout ต่อรายการ (ms)"),

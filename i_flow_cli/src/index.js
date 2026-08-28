@@ -14,8 +14,14 @@ function addCommonGenOptions(cmd) {
     .option("--image-model <name>", "โมเดลสร้างภาพ เช่น 'Nano Banana 2'")
     .option("--video-ratio <ratio>", "อัตราส่วนวิดีโอ 16:9 หรือ 9:16")
     .option("--video-count <n>", "จำนวนวิดีโอ x1-x4")
-    .option("--video-model <name>", "โมเดลสร้างวิดีโอ เช่น 'Omni Flash'")
+    .option("--video-model <name>", "โมเดลสร้างวิดีโอ เช่น 'Omni 1.1 Flash'")
+    .option("--video-duration <4|6|8|10>", "ความยาววิดีโอ (วินาที)")
+    .option("--video-resolution <360p|720p>", "ความละเอียดวิดีโอ")
     .option("--confirm <always|never>", "ยืนยันก่อนสร้าง: always หรือ never")
+    .option(
+      "--project <new|current>",
+      "สร้างในโปรเจกต์ใหม่ทุกครั้ง (new, ค่าเริ่มต้น — ผลลัพธ์ไม่ปนกับรอบก่อน) หรือใช้โปรเจกต์ที่เปิดอยู่ (current)"
+    )
     .option("--port <port>", "พอร์ตของ WebSocket bridge", (v) => Number(v))
     .option("--timeout <ms>", "timeout ต่อรายการ (ms)", (v) => Number(v))
     .option("--out <dir>", "โฟลเดอร์บันทึกผลลัพธ์ (log/summary JSON)")

@@ -20,7 +20,7 @@ CLI จะไม่ทำงานถ้าไม่มี extension เชื�
 
 ```bash
 i_flow generate -p "แมวส้มวิ่งเล่นบนสนามหญ้า สไตล์ cinematic" \
-  --type video --video-ratio 16:9 --video-count 1 --video-model "Omni Flash" \
+  --type video --video-ratio 16:9 --video-count 1 --video-model "Omni 1.1 Flash" \
   --confirm never \
   --download-dir "i_flow/cats" --filename "{prompt}-{n}"
 ```
@@ -38,7 +38,7 @@ i_flow bulk -f prompts.txt --type video --confirm never --download-dir "i_flow/b
 ```bash
 i_flow config list
 i_flow config set imageModel "Nano Banana 2"
-i_flow config set videoModel "Omni Flash"
+i_flow config set videoModel "Omni 1.1 Flash"
 i_flow config set confirm never
 i_flow config reset
 ```
@@ -61,8 +61,9 @@ i_flow calibrate generateButton
 | `--image-model <name>` | โมเดลสร้างภาพ เช่น `Nano Banana 2` |
 | `--video-ratio <16:9\|9:16>` | อัตราส่วนวิดีโอ |
 | `--video-count <1-4>` | จำนวนวิดีโอต่อครั้ง |
-| `--video-model <name>` | โมเดลสร้างวิดีโอ เช่น `Omni Flash` |
+| `--video-model <name>` | โมเดลสร้างวิดีโอ เช่น `Omni 1.1 Flash` |
 | `--confirm <always\|never>` | ยืนยันก่อนสร้างสื่อทุกครั้ง หรือสร้าง+ใช้เครดิตอัตโนมัติ |
+| `--project <new\|current>` | `new` (ค่าเริ่มต้น) = เปิดโปรเจกต์ใหม่ทุกครั้ง ผลลัพธ์ไม่ปนกับรอบก่อน / `current` = สร้างในโปรเจกต์ที่เปิดอยู่ (เร็วกว่า แต่เสี่ยงผลปน) |
 | `--download-dir <dir>` | โฟลเดอร์ปลายทางของไฟล์ที่ดาวน์โหลด |
 | `--filename <template>` | รูปแบบชื่อไฟล์: `{prompt}` `{index}` `{n}` `{timestamp}` |
 | `--out <dir>` | โฟลเดอร์บันทึก log สรุปผล (JSON) |

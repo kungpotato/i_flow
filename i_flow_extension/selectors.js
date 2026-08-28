@@ -69,8 +69,17 @@ const DEFAULT_SELECTORS = {
     'div[role="dialog"] button[aria-label*="Create" i], div[role="dialog"] button[aria-label*="สร้าง" i]',
 
   // สื่อผลลัพธ์ที่สร้างเสร็จ — ยืนยันแล้วว่า src ของ media จริงมี pattern นี้เสมอ
-  resultMediaSelector: 'img[src*="media.getMediaUrlRedirect"], video[src*="media.getMediaUrlRedirect"]',
-  resultCardError: '[data-testid*="error" i], [role="alert"]',
+  // แยก tag ตามประเภทเสมอ (อย่ารวม img+video เป็น selector เดียว) เพราะโปรเจกต์เดิมที่ reuse ซ้ำ
+  // อาจมีรูปภาพเก่าจากรอบก่อนค้างอยู่ในหน้าเดียวกับผลวิดีโอใหม่ — ถ้าขอวิดีโอต้องมองแค่ <video> เท่านั้น
+  // ไม่งั้นรูปเก่า (หรือแม้แต่ poster thumbnail ของวิดีโอใหม่เอง) จะถูกนับเป็นผลลัพธ์ปนไปด้วย
+  resultMediaSelectorByType: {
+    video: 'video[src*="media.getMediaUrlRedirect"]',
+    image: 'img[src*="media.getMediaUrlRedirect"]',
+  },
+  // ต้อง exclude #__next-route-announcer__ ออกเสมอ — เป็น element ของ Next.js เองที่มี role="alert"
+  // ไว้ประกาศ "ชื่อหน้า" ให้ screen reader ทุกครั้งที่เปลี่ยนหน้าแบบ SPA ไม่ใช่ error ของแอพ
+  // (เจอเคสจริง: หลังกดเข้าโปรเจกต์ใหม่ ตัวนี้มีข้อความชื่อหน้าเว็บ แล้วถูกอ่านเป็น error message)
+  resultCardError: '[data-testid*="error" i], [role="alert"]:not(#__next-route-announcer__)',
 };
 
 // โหลด selector ที่ผู้ใช้ override ไว้ (ถ้ามี) แล้ว merge ทับ default

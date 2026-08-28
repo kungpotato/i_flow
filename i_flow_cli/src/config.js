@@ -14,7 +14,12 @@ const DEFAULTS = {
   imageModel: "Nano Banana 2",
   videoRatio: "16:9",
   videoCount: 1,
-  videoModel: "Omni Flash",
+  videoModel: "Omni 1.1 Flash",
+  videoDuration: 8, // วินาที: 4 | 6 | 8 | 10 (ตามปุ่มจริงในหน้า Flow)
+  videoResolution: "720p", // 360p | 720p
+  // "new"     = เปิดโปรเจกต์ใหม่ทุกครั้งก่อนสร้าง (ปลอดภัย: ผลลัพธ์ไม่ปนกับรอบก่อน)
+  // "current" = สร้างในโปรเจกต์ที่เปิดค้างไว้ (เร็วกว่า แต่ผลลัพธ์เก่าอาจปนได้)
+  project: "new",
   timeoutMs: 180000,
   outDir: path.join(os.homedir(), "iflow-output"),
   // path นี้สัมพัทธ์กับโฟลเดอร์ Downloads ของ Chrome เสมอ (ข้อจำกัดของ chrome.downloads API)

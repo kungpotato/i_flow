@@ -11,7 +11,11 @@ function buildItem(cfg, cliOpts, row) {
     videoRatio: row.videoRatio || cliOpts.videoRatio || cfg.videoRatio,
     videoCount: Number(row.videoCount || cliOpts.videoCount || cfg.videoCount),
     videoModel: row.videoModel || cliOpts.videoModel || cfg.videoModel,
+    videoDuration: row.videoDuration || cliOpts.videoDuration || cfg.videoDuration,
+    videoResolution: row.videoResolution || cliOpts.videoResolution || cfg.videoResolution,
     timeoutMs: Number(row.timeoutMs || cliOpts.timeout || cfg.timeoutMs),
+    // แปลง "new"/"current" เป็น boolean ให้ extension ใช้ตรงๆ (default = new)
+    useNewProject: (row.project || cliOpts.project || cfg.project || "new") !== "current",
     downloadDir: row.downloadDir || cliOpts.downloadDir || cfg.downloadDir,
     filenameTemplate: row.filenameTemplate || cliOpts.filename || cfg.filenameTemplate,
   };

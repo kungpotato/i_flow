@@ -5,7 +5,7 @@ const DEFAULTS = {
   imageModel: "Nano Banana 2",
   videoRatio: "16:9",
   videoCount: "1",
-  videoModel: "Omni Flash",
+  videoModel: "Omni 1.1 Flash",
 };
 
 async function load() {
