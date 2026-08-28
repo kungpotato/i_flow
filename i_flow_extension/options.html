@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<title>i-Flow Bridge — การตั้งค่า</title>
+<style>
+  body { font: 14px/1.5 -apple-system, sans-serif; background:#111; color:#eee; padding:20px; max-width:640px; }
+  h1 { font-size:18px; }
+  h2 { font-size:14px; color:#aaa; margin-top:24px; }
+  fieldset { border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:12px; }
+  label { display:block; margin:6px 0; }
+  input[type=text] { width:100%; background:#1a1a1a; color:#eee; border:1px solid #333; border-radius:4px; padding:6px; }
+  button { background:#333; color:#eee; border:1px solid #444; border-radius:6px; padding:6px 12px; cursor:pointer; margin-top:6px; }
+  button:hover { background:#3d3d3d; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .status { font-size:12px; color:#8f8; margin-top:4px; }
+  code { background:#222; padding:1px 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+  <h1>i-Flow Bridge</h1>
+  <p>ตั้งค่าเริ่มต้นสำหรับการสร้างรูปภาพ/วิดีโอ (ค่านี้ CLI จะใช้เป็น default หากไม่ได้ระบุ option มาเอง)
+  และปรับ selector ให้ตรงกับหน้า Flow จริงผ่านโหมด "เลือกอิลิเมนต์"</p>
+
+  <h2>ยืนยันก่อนสร้าง</h2>
+  <fieldset>
+    <label><input type="radio" name="confirm" value="always" /> ทุกครั้ง — ขอการยืนยันก่อนสร้างสื่อ</label>
+    <label><input type="radio" name="confirm" value="never" /> ไม่เลย — สร้างสื่อและใช้เครดิตโดยอัตโนมัติ</label>
+  </fieldset>
+
+  <h2>ค่าเริ่มต้นของการสร้างรูปภาพ</h2>
+  <fieldset>
+    <label>อัตราส่วน
+      <select id="imageRatio">
+        <option>16:9</option><option>4:3</option><option>1:1</option><option>3:4</option><option>9:16</option>
+      </select>
+    </label>
+    <label>จำนวน
+      <select id="imageCount"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+    </label>
+    <label>โมเดล <input type="text" id="imageModel" placeholder="Nano Banana 2" /></label>
+  </fieldset>
+
+  <h2>ค่าเริ่มต้นของการสร้างวิดีโอ</h2>
+  <fieldset>
+    <label>อัตราส่วน
+      <select id="videoRatio"><option>16:9</option><option>9:16</option></select>
+    </label>
+    <label>จำนวน
+      <select id="videoCount"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+    </label>
+    <label>โมเดล <input type="text" id="videoModel" placeholder="Omni Flash" /></label>
+  </fieldset>
+
+  <button id="save">บันทึกค่าเริ่มต้น</button>
+  <div class="status" id="saveStatus"></div>
+
+  <h2>Calibrate selectors (โหมดเลือกอิลิเมนต์)</h2>
+  <p>เปิดแท็บ Flow, ล็อกอินให้เรียบร้อย แล้วกดปุ่มด้านล่างทีละอัน จากนั้นคลิกอิลิเมนต์จริงบนหน้า Flow</p>
+  <div class="row">
+    <select id="pickerTarget">
+      <option value="promptInput">promptInput — ช่องพิมพ์ prompt</option>
+      <option value="generateButton">generateButton — ปุ่มสร้าง</option>
+      <option value="modeImageTab">modeImageTab — แท็บโหมดรูปภาพ</option>
+      <option value="modeVideoTab">modeVideoTab — แท็บโหมดวิดีโอ</option>
+      <option value="imageModelDropdown">imageModelDropdown — dropdown โมเดลภาพ</option>
+      <option value="videoModelDropdown">videoModelDropdown — dropdown โมเดลวิดีโอ</option>
+      <option value="confirmDialogButton">confirmDialogButton — ปุ่มยืนยันใน dialog</option>
+      <option value="resultCard">resultCard — การ์ดผลลัพธ์</option>
+    </select>
+    <button id="startPicker">เริ่มเลือกอิลิเมนต์</button>
+  </div>
+  <div class="status" id="pickerStatus"></div>
+  <p>Override ปัจจุบัน:</p>
+  <pre id="overrides" style="background:#1a1a1a; padding:8px; border-radius:6px; overflow:auto;"></pre>
+  <button id="resetOverrides">ล้าง override ทั้งหมด</button>
+
+  <script src="options.js"></script>
+</body>
+</html>

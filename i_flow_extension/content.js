@@ -1,0 +1,400 @@
+// content.js
+// รันอยู่บนหน้า labs.google/fx/*/tools/flow
+// ทำหน้าที่กรอก prompt, ตั้งค่า (อัตราส่วน/จำนวน/โมเดล), กดสร้าง, และรอผลลัพธ์
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+// รอจนอิลิเมนต์ที่ตรงกับ selector (รองรับหลาย selector คั่นด้วย comma) โผล่ขึ้นมา
+async function waitFor(selector, { timeout = 8000, root = document } = {}) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const el = root.querySelector(selector);
+    if (el) return el;
+    await sleep(150);
+  }
+  return null;
+}
+
+// หา element (button/[role=radio]/[role=tab]/[role=option]) ที่ข้อความหรือ aria-label ตรงกับ text
+function findByText(text, { root = document, roles = ["button", '[role="radio"]', '[role="tab"]', '[role="option"]', '[role="menuitem"]'] } = {}) {
+  const needle = text.trim().toLowerCase();
+  const candidates = root.querySelectorAll(roles.join(","));
+  for (const el of candidates) {
+    const label = (el.getAttribute("aria-label") || el.textContent || "").trim().toLowerCase();
+    if (label === needle || label.includes(needle)) return el;
+  }
+  return null;
+}
+
+async function clickWhenReady(el) {
+  if (!el) return false;
+  el.scrollIntoView({ block: "center" });
+  await sleep(100);
+  el.click();
+  return true;
+}
+
+// ยืนยันแล้วว่า Flow's prompt editor ปฏิเสธ synthetic input ทุกชนิด (การตั้ง .value/.innerText
+// ตรงๆ, dispatchEvent, แม้แต่ document.execCommand) — ปุ่มส่งจะยังคง aria-disabled=true เสมอ
+// content script เองไม่มีทาง dispatch trusted keyboard event ได้ (ข้อจำกัดความปลอดภัยของ Chrome)
+// จึงต้องขอให้ background.js พิมพ์แทนผ่าน chrome.debugger (CDP Input.insertText) ซึ่งนับเป็น
+// trusted input จริง — ต้อง focus() อิลิเมนต์ที่นี่ก่อน (การ focus ธรรมดาไม่ต้อง trusted)
+//
+// ห้ามแตะ .innerText/.textContent ของอิลิเมนต์นี้ตรงๆ โดยเด็ดขาด — ทดสอบแล้วว่าแค่ตั้ง
+// .innerText = "" เพื่อ "ล้างค่า" เฉยๆ ก็ทำให้ editor เข้าสถานะพัง (internal state desync จาก DOM)
+// จนไม่รับแม้แต่ trusted input ถัดไปอีกเลย — การล้างข้อความเดิม (ถ้ามี) ต้องทำผ่าน CDP Backspace
+// (ดู cdpInsertText ใน background.js) เท่านั้น
+async function setPromptText(selectors, text) {
+  const input = await waitFor(selectors.promptInput, { timeout: 10000 });
+  if (!input) throw new Error("หา prompt input ไม่เจอ — กรุณา calibrate selector 'promptInput' ในหน้า Options");
+  input.focus();
+  await sleep(100);
+
+  // เช็ค (อ่านอย่างเดียว ไม่แตะ DOM) ว่ามีข้อความเดิมค้างอยู่ไหม เพื่อบอกจำนวน backspace ที่ต้องส่ง
+  // ให้ background.js — ถ้าว่างอยู่แล้ว (กรณีปกติ: หน้าเพิ่ง reload หรือ Flow ล้างกล่องเองหลังส่งสำเร็จ)
+  // จะได้ไม่ต้องยิง backspace เข้าไปเปล่าๆ โดยไม่จำเป็น
+  const existingLength = input.innerText.trim().length;
+
+  const res = await chrome.runtime.sendMessage({ type: "cdp_insert_text", text, clearLength: existingLength });
+  if (!res || !res.ok) {
+    throw new Error("พิมพ์ prompt ผ่าน CDP ไม่สำเร็จ: " + (res && res.error ? res.error : "unknown error"));
+  }
+}
+
+// หา element ที่ textContent().trim() ตรงเป๊ะ (ไม่ใช่ substring) — ใช้กับปุ่ม material-icon
+// ที่ไม่มี aria-label ให้พึ่ง เช่น "arrow_forwardสร้าง" ("สร้าง" อย่างเดียวจะชนกับปุ่มอื่นที่มีคำนี้ด้วย)
+function findExactText(text, { root = document, tag = "button" } = {}) {
+  const candidates = root.querySelectorAll(tag);
+  for (const el of candidates) {
+    if (el.offsetParent !== null && el.textContent.trim() === text) return el;
+  }
+  return null;
+}
+
+// กล่องพิมพ์ prompt ของ Flow มี 2 โหมด: "Agent" (แชทกับผู้ช่วย AI — ปุ่มส่งจะไม่ enable ให้สร้างสื่อ
+// ตรงๆ) กับโหมด "สร้างตรง" (แสดง chip โมเดล/อัตราส่วน/จำนวน เช่น "Nano Banana 2 x2" — ปุ่มส่ง
+// enable จริง) ต้องสลับไปโหมด "สร้างตรง" ก่อนเสมอ ไม่งั้นกดส่งไปก็ไม่มีอะไรเกิดขึ้น (ปุ่มถูก disable)
+function isDirectCreateMode() {
+  return !!Array.from(document.querySelectorAll("button")).find(
+    (b) => b.offsetParent !== null && /x[1-4]$/.test(b.textContent.trim())
+  );
+}
+
+async function ensureDirectCreateMode(selectors) {
+  if (isDirectCreateMode()) return;
+  const toggle = findExactText(selectors.agentModeToggleExactText);
+  if (!toggle) return; // หาไม่เจอ — ปล่อยให้ลองต่อ เผื่อจริงๆ อยู่โหมดที่ใช้ได้อยู่แล้ว
+  await clickWhenReady(toggle);
+  await sleep(500);
+}
+
+// chip สรุปการตั้งค่าปัจจุบัน (เช่น "Nano Banana 2 x2" หรือ "วิดีโอ · 720p · 8s 16:9 x2") อยู่ในแถบเครื่องมือ
+// ข้างกล่อง prompt เสมอตอนอยู่โหมด "สร้างตรง" — คลิกเพื่อเปิด popover ตั้งค่าจริง (คนละอันกับ
+// "การตั้งค่า Agent" panel ที่งอกมาจากปุ่ม tune ซึ่งมีผลแค่กับโหมด Agent แชทเท่านั้น ไม่เกี่ยวกับโหมดนี้เลย)
+// สังเกตว่า chip ตัวนี้ role !== "tab" ต่างจากปุ่ม count (x1-x4) ข้างในตัว popover เอง (role === "tab")
+// ซึ่งข้อความลงท้ายด้วย x1-x4 เหมือนกัน จึงกรองด้วย role เพื่อไม่ให้ชนกัน
+function findDirectModeChip() {
+  return Array.from(document.querySelectorAll("button")).find(
+    (b) => b.offsetParent !== null && b.getAttribute("role") !== "tab" && /x[1-4]$/.test(b.textContent.trim())
+  );
+}
+
+// popover ของ chip re-render ตัวเลือก (อัตราส่วน/ความละเอียด/ความยาว) ใหม่ทั้งหมดตามแท็บ
+// รูปภาพ/วิดีโอที่เลือกอยู่ — ไม่มีปัญหาเรื่อง selector ชนกันข้ามประเภทเหมือน "การตั้งค่า Agent" panel
+// เพราะ ณ เวลาใดเวลาหนึ่งจะเห็นแค่ตัวเลือกของประเภทที่เลือกอยู่ประเภทเดียว
+async function applySettings(selectors, item) {
+  const chip = findDirectModeChip();
+  if (!chip) return; // หา chip ไม่เจอ (เช่นยังไม่ได้อยู่โหมดสร้างตรง) — ปล่อยให้ ensureDirectCreateMode จัดการ
+  await clickWhenReady(chip);
+  await sleep(400);
+
+  const wantVideo = item.type === "video";
+  const typeTab = Array.from(document.querySelectorAll('[role="tab"]')).find((t) =>
+    t.textContent.trim().toLowerCase().includes(wantVideo ? "วิดีโอ" : "รูปภาพ")
+  );
+  if (typeTab) {
+    await clickWhenReady(typeTab);
+    await sleep(400);
+  }
+
+  // popover re-render ตัวเลือกใหม่หลังสลับแท็บรูปภาพ/วิดีโอ (มี transition/delay ไม่แน่นอน) —
+  // ถ้า query ทันทีอาจยังเจอปุ่มของแท็บเก่า หรือยังไม่มีปุ่มเลย ต้อง poll รอจนกว่าจะเจอค่าที่ต้องการ
+  // จริงๆ แทนที่จะ sleep คงที่ตัวเดียวแล้วเดาว่าน่าจะ render เสร็จแล้ว (คือสาเหตุที่ videoCount เพี้ยน)
+  async function clickMatchingSlider(value, { timeout = 2000 } = {}) {
+    if (!value) return;
+    const needle = String(value).toLowerCase();
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      const el = Array.from(document.querySelectorAll(selectors.tabSliderSelector)).find((t) =>
+        t.textContent.trim().toLowerCase().endsWith(needle)
+      );
+      if (el) {
+        await clickWhenReady(el);
+        return;
+      }
+      await sleep(150);
+    }
+  }
+
+  if (wantVideo) {
+    await clickMatchingSlider(item.videoRatio);
+    await clickMatchingSlider(item.videoCount ? `x${item.videoCount}` : null);
+  } else {
+    await clickMatchingSlider(item.imageRatio);
+    await clickMatchingSlider(item.imageCount ? `x${item.imageCount}` : null);
+  }
+
+  const modelName = wantVideo ? item.videoModel : item.imageModel;
+  if (modelName) {
+    const modelBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      b.textContent.includes(selectors.modelDropdownMarker)
+    );
+    if (modelBtn) {
+      await clickWhenReady(modelBtn);
+      await sleep(300);
+      const option = findByText(modelName, { roles: [selectors.modelOptionList] });
+      if (option) await clickWhenReady(option);
+    }
+  }
+
+  // ปิด popover ด้วยการคลิกที่อื่น (นอก popover) — ไม่มีปุ่ม "บันทึก" แบบ panel เดิม เพราะตั้งค่า
+  // มีผลทันทีที่คลิกแต่ละตัวเลือกอยู่แล้ว
+  document.body.click();
+  await sleep(300);
+}
+
+async function waitForAll(selector, { count = 1, timeout = 4000, root = document } = {}) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const els = Array.from(root.querySelectorAll(selector));
+    if (els.length >= count) return els;
+    await sleep(150);
+  }
+  return Array.from(root.querySelectorAll(selector));
+}
+
+// รอจนปุ่มส่งเปลี่ยนจาก aria-disabled="true" เป็น "false" — Flow enable ปุ่มนี้แบบ async
+// หลังรับ trusted input เข้าไปแล้วเท่านั้น (ไม่ใช่ทันทีที่พิมพ์เสร็จเป๊ะๆ)
+async function waitForGenerateButtonEnabled(selectors, { timeout = 5000 } = {}) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const btn = findExactText(selectors.generateButtonExactText);
+    if (btn && btn.getAttribute("aria-disabled") === "false") return btn;
+    await sleep(150);
+  }
+  return findExactText(selectors.generateButtonExactText);
+}
+
+async function clickGenerateAndConfirm(selectors) {
+  const genBtn = await waitForGenerateButtonEnabled(selectors);
+  if (!genBtn) throw new Error("หาปุ่ม Generate ไม่เจอ — กรุณา calibrate selector 'generateButton'");
+  if (genBtn.getAttribute("aria-disabled") === "true") {
+    throw new Error(
+      "ปุ่มสร้างยัง disabled อยู่ — Flow ยังไม่รับ prompt ที่พิมพ์เข้าไป (อาจอยู่ผิดโหมด หรือ CDP insertText ไม่สำเร็จ)"
+    );
+  }
+
+  // ใช้ CDP คลิกจริง (ไม่ใช้ el.click() synthetic) ให้สอดคล้องกับการพิมพ์แบบ trusted ด้านบน
+  const rect = genBtn.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const res = await chrome.runtime.sendMessage({ type: "cdp_click", x, y });
+  if (!res || !res.ok) {
+    throw new Error("คลิกปุ่มสร้างผ่าน CDP ไม่สำเร็จ: " + (res && res.error ? res.error : "unknown error"));
+  }
+
+  // ถ้ามี dialog ยืนยันโผล่มา (โหมด confirm ทุกครั้ง) ให้กดยืนยัน
+  const confirmBtn = await waitFor(selectors.confirmDialogButton, { timeout: 2500 });
+  if (confirmBtn) await clickWhenReady(confirmBtn);
+}
+
+async function waitForResult(selectors, { timeout = 180000 } = {}) {
+  const start = Date.now();
+  const seenBefore = new Set(
+    Array.from(document.querySelectorAll(selectors.resultMediaSelector)).map((m) => m.src)
+  );
+  while (Date.now() - start < timeout) {
+    await sleep(1500);
+    // [role="alert"] มักเป็น live region ที่มีอยู่ตลอดเวลาแม้ไม่มี error จริง (ว่างเปล่า) —
+    // ต้องเช็คว่ามีข้อความจริงก่อน ไม่งั้นจะ false-positive ว่า error ทันทีทุกครั้ง
+    const errorEl = document.querySelector(selectors.resultCardError);
+    if (errorEl && errorEl.textContent.trim().length > 0) {
+      return { ok: false, message: errorEl.textContent.trim().slice(0, 300) };
+    }
+    const current = Array.from(document.querySelectorAll(selectors.resultMediaSelector));
+    const newMedia = current.filter((m) => m.src && !seenBefore.has(m.src));
+    if (newMedia.length > 0) {
+      return { ok: true, media: newMedia.map((m) => m.src) };
+    }
+  }
+  return { ok: false, message: "หมดเวลารอผลลัพธ์ (timeout) — ตรวจสอบหน้า Flow ด้วยตา หรือปรับ resultMediaSelector" };
+}
+
+const EXT_BY_MIME = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+function slugify(text, maxLen = 40) {
+  return (text || "media")
+    .toLowerCase()
+    .replace(/[^a-z0-9ก-๙\s-]/gi, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, maxLen) || "media";
+}
+
+async function fetchAsDataUrl(url) {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+  return { dataUrl, type: blob.type };
+}
+
+function renderFilename(template, vars) {
+  return template.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? vars[key] : `{${key}}`));
+}
+
+async function downloadMedia(item, mediaUrls, itemIndex) {
+  const downloadDir = item.downloadDir || "iflow";
+  const template = item.filenameTemplate || "{prompt}-{index}-{n}-{timestamp}";
+  const saved = [];
+  for (let n = 0; n < mediaUrls.length; n++) {
+    try {
+      const { dataUrl, type } = await fetchAsDataUrl(mediaUrls[n]);
+      const ext = EXT_BY_MIME[type] || (item.type === "video" ? "mp4" : "png");
+      const baseName = renderFilename(template, {
+        prompt: slugify(item.prompt),
+        index: itemIndex + 1,
+        n: n + 1,
+        timestamp: Date.now(),
+      });
+      const filename = `${downloadDir}/${baseName}.${ext}`.replace(/\/+/g, "/");
+      const res = await chrome.runtime.sendMessage({ type: "download_media", dataUrl, filename });
+      saved.push(res && res.ok ? res.filename : null);
+    } catch (e) {
+      saved.push(null);
+    }
+  }
+  return saved;
+}
+
+async function handleGenerate(item, settings, itemIndex) {
+  const selectors = await getSelectors();
+  try {
+    // ต้องสลับไปโหมด "สร้างตรง" ก่อนเสมอ — applySettings ใช้ chip ที่มีเฉพาะโหมดนี้เท่านั้น
+    await ensureDirectCreateMode(selectors);
+    await applySettings(selectors, item);
+    await setPromptText(selectors, item.prompt);
+    await sleep(300);
+    await clickGenerateAndConfirm(selectors);
+    const result = await waitForResult(selectors, { timeout: item.timeoutMs || 180000 });
+    if (result.ok && result.media && result.media.length > 0) {
+      result.savedFiles = await downloadMedia(item, result.media, itemIndex || 0);
+    }
+    return result;
+  } catch (e) {
+    return { ok: false, message: String(e && e.message ? e.message : e) };
+  }
+}
+
+// --- โหมด Picker: ให้ผู้ใช้คลิกอิลิเมนต์จริงบนหน้า Flow เพื่อบันทึก selector ---
+let pickerActive = false;
+function startPicker(target) {
+  if (pickerActive) return;
+  pickerActive = true;
+  const overlay = document.createElement("div");
+  overlay.textContent = `i-flow: คลิกอิลิเมนต์สำหรับ "${target}" (กด Esc เพื่อยกเลิก)`;
+  Object.assign(overlay.style, {
+    position: "fixed", top: "8px", left: "8px", zIndex: 2147483647,
+    background: "#111", color: "#fff", padding: "8px 12px", borderRadius: "6px",
+    font: "13px sans-serif", boxShadow: "0 2px 8px rgba(0,0,0,.4)",
+    // ห้ามให้ overlay ดักคลิกเอง ไม่งั้นถ้ามันบังอิลิเมนต์จริงพอดี (เช่นอยู่มุมซ้ายบนเหมือนกัน)
+    // จะได้ selector ของ overlay ตัวเอง แทนที่จะเป็นอิลิเมนต์จริงบนหน้า Flow
+    pointerEvents: "none",
+  });
+  document.body.appendChild(overlay);
+
+  // ลอง selector ที่จำเพาะเจาะจงจาก attribute ที่มักคงที่ (id/data-testid/aria-label/placeholder/name)
+  // ก่อนจะยอมใช้ nth-of-type ตามตำแหน่ง เพราะ selector ตามตำแหน่งเปราะบางมากถ้า DOM เปลี่ยนแม้เล็กน้อย
+  function attrSelector(node) {
+    const tag = node.tagName.toLowerCase();
+    if (node.id) return `#${node.id}`;
+    for (const attr of ["data-testid", "aria-label", "placeholder", "name"]) {
+      const v = node.getAttribute(attr);
+      if (v) return `${tag}[${attr}="${v.replace(/"/g, '\\"')}"]`;
+    }
+    return null;
+  }
+
+  function cssPath(el) {
+    const direct = attrSelector(el);
+    if (direct) return direct;
+
+    // ไม่มี attribute จำเพาะบนตัว element เอง — ไล่ขึ้นไปหา ancestor ที่มี attribute จำเพาะเพื่อ anchor
+    // แทนที่จะไล่ nth-of-type ขึ้นไปเรื่อยๆ แบบไม่มีจุดยึดเลย
+    const parts = [];
+    let node = el;
+    while (node && node.nodeType === 1 && parts.length < 5) {
+      const anchor = attrSelector(node);
+      if (anchor) {
+        parts.unshift(anchor);
+        break;
+      }
+      let part = node.tagName.toLowerCase();
+      const parent = node.parentElement;
+      if (parent) {
+        const siblings = Array.from(parent.children).filter((c) => c.tagName === node.tagName);
+        if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(" > ");
+  }
+
+  function onClick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const selector = cssPath(e.target);
+    cleanup();
+    chrome.runtime.sendMessage({ type: "picker_result", target, selector });
+  }
+
+  function onKey(e) {
+    if (e.key === "Escape") cleanup();
+  }
+
+  function cleanup() {
+    pickerActive = false;
+    document.removeEventListener("click", onClick, true);
+    document.removeEventListener("keydown", onKey, true);
+    overlay.remove();
+  }
+
+  document.addEventListener("click", onClick, true);
+  document.addEventListener("keydown", onKey, true);
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "generate") {
+    handleGenerate(message.item, message.settings || {}, message.index || 0).then(sendResponse);
+    return true; // async response
+  }
+  if (message.type === "start_picker") {
+    startPicker(message.target);
+    sendResponse({ ok: true });
+    return false;
+  }
+  return false;
+});

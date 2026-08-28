@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "i-flow": {
+      "command": "node",
+      "args": ["./i_flow_mcp/bin/server.js"]
+    }
+  }
+}

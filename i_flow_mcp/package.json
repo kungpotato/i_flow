@@ -1,0 +1,21 @@
+{
+  "name": "i-flow-mcp",
+  "version": "0.1.0",
+  "description": "MCP server ที่ห่อ i-flow CLI (สั่ง Google Flow สร้างวิดีโอ/รูปภาพ) ให้ agent ใดๆ ที่คุย MCP protocol ได้ (Claude, Hermes, ฯลฯ) เรียกใช้เป็น tool",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "bin": {
+    "i-flow-mcp": "./bin/server.js"
+  },
+  "scripts": {
+    "start": "node bin/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^3.23.8"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

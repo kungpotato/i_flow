@@ -1,0 +1,22 @@
+{
+  "name": "i-flow-cli",
+  "version": "0.1.0",
+  "description": "CLI สำหรับสั่ง Google Flow (labs.google/fx/tools/flow) สร้างวิดีโอ/รูปภาพผ่าน i-Flow Bridge extension",
+  "bin": {
+    "i_flow": "./bin/iflow.js",
+    "iflow": "./bin/iflow.js"
+  },
+  "type": "commonjs",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node bin/iflow.js"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

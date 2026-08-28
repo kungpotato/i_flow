@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<style>
+  body { font: 13px -apple-system, sans-serif; width:300px; background:#111; color:#eee; padding:12px; }
+  h1 { font-size:14px; margin:0 0 8px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .ok { background:#3c3; }
+  .bad { background:#c33; }
+  .warn { background:#e0a800; }
+  button { width:100%; margin-top:8px; background:#333; color:#eee; border:1px solid #444; border-radius:6px; padding:6px; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  #connectBtn { background:#1b5e20; border-color:#2e7d32; }
+  #disconnectBtn { background:#5e1b1b; border-color:#7d2e2e; }
+  .guide { display:none; margin-top:10px; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:10px; }
+  .guide.show { display:block; }
+  .guide h2 { font-size:12px; color:#e0a800; margin:0 0 6px; }
+  .guide ol { margin:0; padding-left:18px; }
+  .guide li { margin:4px 0; }
+  .cmdbox { display:flex; gap:6px; margin-top:6px; }
+  .cmdbox code { flex:1; background:#000; color:#8f8; padding:6px 8px; border-radius:4px; font-size:12px; overflow-x:auto; white-space:nowrap; }
+  .cmdbox button { width:auto; margin-top:0; padding:6px 10px; }
+  .copied { color:#8f8; font-size:11px; margin-top:4px; }
+</style>
+</head>
+<body>
+  <h1>i-Flow Bridge</h1>
+  <div><span class="dot" id="dot"></span><span id="statusText">กำลังตรวจสอบ...</span></div>
+  <button id="connectBtn">Connect</button>
+  <button id="disconnectBtn">Disconnect</button>
+  <button id="openOptions">การตั้งค่า / Calibrate</button>
+
+  <div class="guide" id="guide">
+    <h2>⚠ ยังหา i-flow CLI ไม่เจอ</h2>
+    <ol>
+      <li>เปิด Terminal บนเครื่อง</li>
+      <li>รันคำสั่งด้านล่างเพื่อเปิด CLI bridge ทิ้งไว้ (หรือจะสั่ง <code>iflow generate</code> / <code>iflow bulk</code> ตรงๆ ก็ได้ เพราะคำสั่งเหล่านั้นเปิด bridge ให้เองอยู่แล้ว)</li>
+      <li>รอจนเห็นข้อความ <code>extension เชื่อมต่อแล้ว ✓</code> ใน Terminal — จุดสถานะด้านบนจะเปลี่ยนเป็นสีเขียว</li>
+    </ol>
+    <div class="cmdbox">
+      <code id="cmdText">iflow bridge</code>
+      <button id="copyBtn">คัดลอก</button>
+    </div>
+    <div class="copied" id="copiedMsg"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

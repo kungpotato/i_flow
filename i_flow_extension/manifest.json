@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "i-Flow Bridge",
+  "version": "0.1.0",
+  "description": "เชื่อม i-flow CLI เข้ากับ Google Flow (labs.google/fx/tools/flow) เพื่อสั่งสร้างวิดีโอ/รูปภาพแบบ single หรือ bulk จาก command line",
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icons/icon128.png"
+  },
+  "options_page": "options.html",
+  "permissions": ["storage", "tabs", "scripting", "activeTab", "downloads", "alarms", "debugger"],
+  "host_permissions": [
+    "https://labs.google/*",
+    "ws://127.0.0.1:8765/*",
+    "ws://localhost:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://labs.google/fx/*"],
+      "js": ["selectors.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
