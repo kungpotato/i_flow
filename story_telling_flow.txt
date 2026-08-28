@@ -1,0 +1,33 @@
+GOAL
+สร้าง video content โดย output เป็น .mp4 จาก .txt ไฟล์ที่กำหนดให้ 
+
+WHERE THE WORK IS
+ทำงานที่ path เดี่ยวกันกับไฟล์ .txt ที่ input ให้
+
+HOW TO WORK
+- นำ txt มาจัดรูปแบบเป็น json ไฟล์ใหม่ เป็น object list ของ imagePrompt, videoPrompt, mp3Prompt, description, imagePath, videoPath, mp3Path 
+โดยที่ mp3Prompt และ description คือการตัดคำออกมาจาก txt แบบตรงๆ นั่นเอง เพื่อจะเอาไปสั่ง text to speech
+
+
+- เอาแต่ละ prompt ใน item ลิส ไป gen โดย skill ที่เกี่ยวข้องให้ได้ ทั้ง mp4 และ mp3 ซึ่ง สร้างรูปโดย imagePrompt ก่อน แล้วค่อยเอารูปไปสร้าง video แบบ image to video ด้วย iflow โดยที่การตั้งชื่อ file gen ที่ได้ ต้องเรียงตาม list index เช่น 0_xxx.xxx
+
+- นำทั้งหมดมาตัดต่อโดยใช้ ffmpeg โดยให้เนื้อเรื่องเป็นไปตาม .txt โดยที่ mp4 ลบเสียงต้นฉบับที่ได้จากการ gen ออก แล้วเอา .mp3 ไปใส่ และคำบรรยายต้องตรงกับภาพ
+
+- อย่าทำทั้งหมดแล้วมารวมกันทีเดียว ทำไปทีละ ซีน(list item) แล้วส่งเข้า telegram เรื่อยๆ เป็น cumulative
+
+HOW TO CHECK YOURSELF
+After each item, prove it is done before you mark it done.
+If the check fails, fix it and check again. Three tries per item, then log it as blocked and move on.
+
+HOW TO REMEMBER
+Keep a file called LOOP-STATE.md. 
+After each item, write the item name, its status (done / blocked / needs me), what you changed, and anything the next run should know.
+
+Read this file FIRST every run so you never redo finished work.
+
+WHEN TO STOP
+Stop when every item is done or logged as blocked, or when you have finished [N] items this run.
+
+Then give me a short report: what got done, what is blocked, what needs my call.
+
+Start by reading LOOP-STATE.md if it exists, then find the work.
