@@ -6,7 +6,8 @@ WHERE THE WORK IS
 
 HOW TO WORK
 - นำ txt มาจัดรูปแบบเป็น json ไฟล์ใหม่ เป็น object list ของ imagePrompt, videoPrompt, mp3Prompt, description, imagePath, videoPath, mp3Path 
-โดยที่ mp3Prompt และ description คือการตัดคำออกมาจาก txt แบบตรงๆ นั่นเอง เพื่อจะเอาไปสั่ง text to speech
+โดยที่ mp3Prompt และ description คือการตัดคำออกมาจาก txt แบบตรงๆ นั่นเอง เพื่อจะเอาไปสั่ง text to speech และห้ามตัดคำมั่วโดยไม่เป็นจบประโยค และต้องตัดให้เหมาะสมกับวิดีโอ 10 วิแต่ละคลิป เพราะ google flow ให้ gen
+วิดีโอได้แค่คลิปละ 10 วิ
 
 
 - เอาแต่ละ prompt ใน item ลิส ไป gen โดย skill ที่เกี่ยวข้องให้ได้ ทั้ง mp4 และ mp3 ซึ่ง สร้างรูปโดย imagePrompt ก่อน แล้วค่อยเอารูปไปสร้าง video แบบ image to video ด้วย iflow โดยที่การตั้งชื่อ file gen ที่ได้ ต้องเรียงตาม list index เช่น 0_xxx.xxx
@@ -14,6 +15,8 @@ HOW TO WORK
 - นำทั้งหมดมาตัดต่อโดยใช้ ffmpeg โดยให้เนื้อเรื่องเป็นไปตาม .txt โดยที่ mp4 ลบเสียงต้นฉบับที่ได้จากการ gen ออก แล้วเอา .mp3 ไปใส่ และคำบรรยายต้องตรงกับภาพ
 
 - อย่าทำทั้งหมดแล้วมารวมกันทีเดียว ทำไปทีละ ซีน(list item) แล้วส่งเข้า telegram เรื่อยๆ เป็น cumulative
+
+- งานนี้อาจใช้เวลานาน ส่ง status ทาง telegram เพื่อ update เรื่อยๆ ว่าถึงไหน
 
 HOW TO CHECK YOURSELF
 After each item, prove it is done before you mark it done.
