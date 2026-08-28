@@ -1,0 +1,39 @@
+GOAL
+[Describe the finished state in one or two sentences. 
+Be specific about what DONE looks like, and make it something you can measure. 
+
+Example: "Every product page in /pages has the new pricing and every link opens."]
+
+WHERE THE WORK IS
+[Tell Claude where to look.
+
+Examples: "Scan the /pages folder for files with old pricing." Or "Read TODO.md and treat each unchecked box as a task.
+
+" Or " Check my connected task board for items tagged ai."]
+
+HOW TO WORK
+- Do one item at a time. Finish it fully before starting the next.
+
+- Match the patterns you find in existing files. Do not invent new ones.
+
+- If an item needs a decision only I can make (spending money, deleting things, emailing a person), stop on that item, add it to a "needs me" list, and move to the next one.
+
+HOW TO CHECK YOURSELF
+After each item, prove it is done before you mark it done.
+
+[Pick what fits: "run the tests" / "re-read the file and confirm it meets the goal" / "open the link and confirm it loads." Checking means evidence, not confidence.]
+
+If the check fails, fix it and check again. Three tries per item, then log it as blocked and move on.
+
+HOW TO REMEMBER
+Keep a file called LOOP-STATE.md. 
+After each item, write the item name, its status (done / blocked / needs me), what you changed, and anything the next run should know.
+
+Read this file FIRST every run so you never redo finished work.
+
+WHEN TO STOP
+Stop when every item is done or logged as blocked, or when you have finished [N] items this run.
+
+Then give me a short report: what got done, what is blocked, what needs my call.
+
+Start by reading LOOP-STATE.md if it exists, then find the work.

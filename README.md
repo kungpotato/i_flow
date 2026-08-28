@@ -27,7 +27,11 @@
 
 **ผ่าน terminal ตรงๆ:**
 ```bash
-iflow generate -p "แมวส้มวิ่งเล่นบนสนามหญ้า สไตล์ cinematic" --type video --confirm never
+# คลิปเดียว
+iflow generate -p "เหยี่ยวบินเหนือหุบเขา" --type video --video-duration 10 --confirm never
+
+# หลายคลิปจากไฟล์ (bulk)
+iflow bulk -f prompts.txt --type video --video-duration 8 --confirm never
 ```
 
 **ผ่าน AI agent (Claude/Hermes):** ติดตั้ง [i_flow_mcp](i_flow_mcp) แล้วให้ agent เรียก tool `i_flow_generate` /
@@ -39,7 +43,10 @@ iflow generate -p "แมวส้มวิ่งเล่นบนสนาม�
 
 ## ข้อจำกัดที่ควรรู้
 
-- Selector ของหน้า Flow เดาไว้ล่วงหน้าแบบ best-effort เพราะหน้าเว็บต้อง login ก่อนถึงจะเห็น DOM จริง —
-  ใช้โหมด calibrate เพื่อแก้ให้ตรงกับ UI จริงของคุณ
+- Selector ของหน้า Flow **ตรวจสอบกับหน้าจริงที่ login แล้ว** (ไม่ใช่การเดา) และผ่านการสร้างวิดีโอจริงสำเร็จ
+  ถ้า Google เปลี่ยน UI จน selector ใช้ไม่ได้ ยังมีโหมด calibrate ให้ override ได้จากหน้า Options
 - `--download-dir` เป็น path สัมพัทธ์กับโฟลเดอร์ Downloads ของ Chrome เท่านั้น (ข้อจำกัดของ `chrome.downloads` API)
 - การสร้างสื่อใช้เครดิตบัญชี Google Labs ของคุณ — ทดสอบด้วยจำนวนน้อยๆ ก่อนรัน bulk ชุดใหญ่
+- ระหว่างที่ extension ทำงาน Chrome จะโชว์แถบ "กำลัง debug เบราว์เซอร์นี้" — เลี่ยงไม่ได้ เพราะ Flow รับเฉพาะ
+  trusted input จึงต้องใช้ `chrome.debugger` (ดูเหตุผลเต็มที่ [i_flow_extension/README.md](i_flow_extension/README.md))
+- **ทดสอบจริงแล้วเฉพาะโหมด single** (`generate`) — `bulk` หลายรายการยังไม่ได้ทดสอบ end-to-end

@@ -33,7 +33,8 @@ Skill นี้ใช้สั่งให้ [Google Flow](https://labs.google/
 
 เรียก tool ตรงๆ:
 - `i_flow_generate` — สร้างสื่อ 1 รายการ (ต้องมี `prompt`; ตัวเลือกอื่น optional: `type`, `imageRatio`, `imageCount`,
-  `imageModel`, `videoRatio`, `videoCount`, `videoModel`, `confirm`, `downloadDir`, `filename`, `timeoutMs`, `port`)
+  `imageModel`, `videoRatio`, `videoCount`, `videoDuration` (4/6/8/10 วินาที), `videoResolution` (360p/720p),
+  `videoModel`, `confirm`, `project` (new/current), `downloadDir`, `filename`, `timeoutMs`, `port`)
 - `i_flow_bulk` — สร้างจากไฟล์ (`filePath` เป็น `.txt`/`.csv`/`.json`) + ตัวเลือกเดียวกับ generate
 - `i_flow_config_get` / `i_flow_config_set` — ดู/แก้ค่าเริ่มต้น
 - `i_flow_calibrate` — เข้าโหมดเลือกอิลิเมนต์บนหน้า Flow (ใช้ตอน setup ครั้งแรก หรือ selector เดิมพัง)
@@ -41,8 +42,8 @@ Skill นี้ใช้สั่งให้ [Google Flow](https://labs.google/
 ### ถ้าไม่มี MCP ต่อ ใช้ CLI ผ่าน shell แทน
 
 ```bash
-i_flow generate -p "<prompt>" --type video --confirm never
-i_flow bulk -f prompts.txt --type video
+i_flow generate -p "<prompt>" --type video --video-duration 10 --confirm never
+i_flow bulk -f prompts.txt --type video --video-duration 8
 i_flow config list
 i_flow calibrate promptInput
 ```
